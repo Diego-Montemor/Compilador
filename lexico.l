@@ -25,6 +25,9 @@ fimse             { return T_FIMSE; }
 enquanto          { return T_ENQTO; }
 faca              { return T_FACA; }
 fimenquanto       { return T_FIMENQTO; }
+fn                { return T_FN; }
+fimfn             { return T_FIMFN; }
+retorne           { return T_RETORNE; }
 
 inteiro           { return T_INTEIRO; }
 logico            { return T_LOGICO; }
@@ -46,6 +49,15 @@ NAO               { return T_NAO; }
 "("               { return T_ABRE; }
 ")"               { return T_FECHA; }
 
+{identificador}"(" {
+  int tamanho = yyleng - 1;
+
+  if (tamanho >= sizeof(atomo))
+      yyerror("Nome de função muito longo");
+  memcpy(atomo, yytext, tamanho);
+  atomo[tamanho] = '\0';
+  return T_NOME_FN;
+}
 {identificador}   { strcpy(atomo, yytext); return T_IDENTIF; }
 {numero}          { strcpy(atomo, yytext); return T_NUMERO; }
 {espaco}          { /*não faz nada*/ }

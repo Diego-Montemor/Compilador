@@ -1,3 +1,11 @@
+Terminais sem uso na gramática
+
+    T_FN
+    T_FIMFN
+    T_RETORNE
+    T_NOME_FN
+
+
 Gramática
 
     0 $accept: programa $end
@@ -105,76 +113,80 @@ Terminais, com as regras onde eles aparecem
     T_FECHA (286) 45
     T_LOGICO (287) 9
     T_INTEIRO (288) 10
+    T_FN (289)
+    T_FIMFN (290)
+    T_RETORNE (291)
+    T_NOME_FN (292)
 
 
 Não terminais com as regras onde eles aparecem
 
-    $accept (34)
+    $accept (38)
         à esquerda: 0
-    programa (35)
+    programa (39)
         à esquerda: 3
         à direita: 0
-    $@1 (36)
+    $@1 (40)
         à esquerda: 1
         à direita: 3
-    $@2 (37)
+    $@2 (41)
         à esquerda: 2
         à direita: 3
-    cabecalho (38)
+    cabecalho (42)
         à esquerda: 4
         à direita: 3
-    variaveis (39)
+    variaveis (43)
         à esquerda: 5 6
         à direita: 3
-    declaracao_variaveis (40)
+    declaracao_variaveis (44)
         à esquerda: 7 8
         à direita: 6 7
-    tipo (41)
+    tipo (45)
         à esquerda: 9 10
         à direita: 7 8
-    lista_variaveis (42)
+    lista_variaveis (46)
         à esquerda: 11 12
         à direita: 7 8 11
-    lista_comandos (43)
+    lista_comandos (47)
         à esquerda: 13 14
         à direita: 3 14 24 27
-    comando (44)
+    comando (48)
         à esquerda: 15 16 17 18 19
         à direita: 14
-    leitura (45)
+    leitura (49)
         à esquerda: 20
         à direita: 15
-    escrita (46)
+    escrita (50)
         à esquerda: 21
         à direita: 16
-    repeticao (47)
+    repeticao (51)
         à esquerda: 24
         à direita: 17
-    $@3 (48)
+    $@3 (52)
         à esquerda: 22
         à direita: 24
-    $@4 (49)
+    $@4 (53)
         à esquerda: 23
         à direita: 24
-    selecao (50)
+    selecao (54)
         à esquerda: 27
         à direita: 18
-    $@5 (51)
+    $@5 (55)
         à esquerda: 25
         à direita: 27
-    $@6 (52)
+    $@6 (56)
         à esquerda: 26
         à direita: 27
-    atribuicao (53)
+    atribuicao (57)
         à esquerda: 29
         à direita: 19
-    $@7 (54)
+    $@7 (58)
         à esquerda: 28
         à direita: 29
-    expressao (55)
+    expressao (59)
         à esquerda: 30 31 32 33 34 35 36 37 38 39
         à direita: 21 24 27 29 30 31 32 33 34 35 36 37 38 45
-    termo (56)
+    termo (60)
         à esquerda: 40 41 42 43 44 45
         à direita: 39 44
 

@@ -84,7 +84,11 @@ extern int yydebug;
     T_ABRE = 285,                  /* T_ABRE  */
     T_FECHA = 286,                 /* T_FECHA  */
     T_LOGICO = 287,                /* T_LOGICO  */
-    T_INTEIRO = 288                /* T_INTEIRO  */
+    T_INTEIRO = 288,               /* T_INTEIRO  */
+    T_FN = 289,                    /* T_FN  */
+    T_FIMFN = 290,                 /* T_FIMFN  */
+    T_RETORNE = 291,               /* T_RETORNE  */
+    T_NOME_FN = 292                /* T_NOME_FN  */
   };
   typedef enum yytokentype yytoken_kind_t;
 #endif

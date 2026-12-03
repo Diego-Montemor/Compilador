@@ -47,6 +47,10 @@ int tipo;
 %token T_FECHA
 %token T_LOGICO
 %token T_INTEIRO
+%token T_FN
+%token T_FIMFN
+%token T_RETORNE
+%token T_NOME_FN
 
 %define parse.error custom
 
@@ -183,13 +187,13 @@ selecao
         { 
             int x = desempilha('r');
             fprintf(yyout,"\tDSVS\tL%d\n", ++rotulo);
-            fprintf(yyout,"\tL%d\tNADA\n",x);
+            fprintf(yyout,"L%d\tNADA\n",x);
             empilha(rotulo, 'r'); 
         }
       lista_comandos T_FIMSE
         { 
             int y = desempilha('r');
-            fprintf(yyout,"\tL%d\tNADA\n",y); 
+            fprintf(yyout,"L%d\tNADA\n",y);
         }
     ;
 
@@ -213,7 +217,7 @@ expressao
     : expressao T_VEZES expressao
         { testatipo(INT, INT, INT); fprintf(yyout,"\tMULT\n"); }
     | expressao T_DIV expressao
-        { testatipo(INT, INT, INT); fprintf(yyout,"\tDIV\n"); }
+        { testatipo(INT, INT, INT); fprintf(yyout,"\tDIVI\n"); }
     | expressao T_MAIS expressao
         { testatipo(INT, INT, INT); fprintf(yyout,"\tSOMA\n"); }
     | expressao T_MENOS expressao
@@ -223,7 +227,7 @@ expressao
     | expressao T_MENOR expressao
         { testatipo(INT, INT, LOG); fprintf(yyout,"\tCMME\n"); }
     | expressao T_IGUAL expressao
-        { testatipo(INT, INT, LOG); fprintf(yyout,"\tCMIG"); }
+        { testatipo(INT, INT, LOG); fprintf(yyout,"\tCMIG\n"); }
     | expressao T_E expressao
         { testatipo(LOG, LOG, LOG); fprintf(yyout,"\tCONJ\n"); }
     | expressao T_OU expressao
@@ -306,7 +310,11 @@ static const char *nome_token(yysymbol_kind_t token)
         [YYSYMBOL_T_ABRE]      = "'('",
         [YYSYMBOL_T_FECHA]     = "')'",
         [YYSYMBOL_T_LOGICO]    = "lógico",
-        [YYSYMBOL_T_INTEIRO]   = "inteiro"
+        [YYSYMBOL_T_INTEIRO]   = "inteiro",
+        [YYSYMBOL_T_FN]        = "fn",
+        [YYSYMBOL_T_FIMFN]     = "fimfn",
+        [YYSYMBOL_T_RETORNE]   = "retorne",
+        [YYSYMBOL_T_NOME_FN]   = "nome de função"
     };
 
     if (token >= 0 &&
