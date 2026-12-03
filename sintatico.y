@@ -266,7 +266,58 @@ termo
             fprintf(yyout,"\tNEGA\n");
         }
     | T_ABRE expressao T_FECHA
+    | chamada_funcao
     ; 
+
+    chamada_funcao
+    : T_NOME_FN
+        {
+            int indice = busca_funcao(atomo);
+            if (indice == -1)
+                yyerror("Função não declarada");
+
+            empilha(indice, 'f');
+            empilha(0, 'a');
+            fprintf(yyout, "\tAMEM\t1\n");
+        }
+      argumentos T_FECHA
+        {
+            int quantidade = desempilha('a');
+            int indice = desempilha('f');
+            const AssinaturaFuncao *funcao = &assinaturas[indice];
+
+            if (quantidade != funcao->quantidade_parametros)
+                yyerror("Quantidade de argumentos incorreta");
+
+            fprintf(yyout, "\tSVCP\n");
+            fprintf(yyout, "\tDSVS\tL%d\n", funcao->rotulo);
+            empilha(funcao->tipo_retorno, 't');
+        }
+    ;
+
+argumentos
+    : /* vazio */
+    | argumentos argumento
+    ;
+
+argumento
+    : expressao
+        {
+            int tipo_argumento = desempilha('t');
+            int quantidade = desempilha('a');
+            int indice = desempilha('f');
+            const AssinaturaFuncao *funcao = &assinaturas[indice];
+
+            if (quantidade >= funcao->quantidade_parametros)
+                yyerror("Argumentos demais");
+
+            if (tipo_argumento != funcao->tipos_parametros[quantidade])
+                yyerror("Tipo de argumento incompatível");
+
+            empilha(indice, 'f');
+            empilha(quantidade + 1, 'a');
+        }
+    ;
 
 %%
 
