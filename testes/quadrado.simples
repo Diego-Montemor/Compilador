@@ -1,0 +1,9 @@
+programa teste
+
+fn inteiro quadrado(inteiro a)
+    retorne a * a
+fimfn
+
+inicio
+    escreva 0
+fimprograma

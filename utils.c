@@ -111,19 +111,32 @@ typedef struct {
     char nome[30];
     int tipo;
     int end;
+    int local;  /* 0: global; 1: parâmetro ou variável local */
 } tiptab;
 
 tiptab elementab, tabsimb[TAMTAB];
 int topotab = -1;
+int inicio_escopo = 0;
+
+void abre_escopo_funcao(){
+    inicio_escopo = topotab + 1;
+}
+
+void fecha_escopo_funcao(){
+    topotab = inicio_escopo - 1;
+    inicio_escopo = 0;
+}
 
 void inseresimbolos(tiptab elem){
     int i;
-    for (i = 0; i <= topotab; i++) {
+    for (i = inicio_escopo; i <= topotab; i++) {
         if (strcmp(elem.nome, tabsimb[i].nome) == 0) {
             yyerror("Identificador duplicado");
         }
     }
 
+    if (topotab + 1 >= TAMTAB)
+        yyerror("Tabela de símbolos cheia");
     tabsimb[++topotab] = elem;
 }
 
