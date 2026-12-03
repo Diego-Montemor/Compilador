@@ -1,3 +1,12 @@
+/*+−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−
+ | UNIFAL − Universidade Federal de Alfenas.
+ | BACHARELADO EM CIENCIA DA COMPUTACAO.
+ | Trabalho..: Funcao com retorno
+ | Disciplina: Teoria de Linguagens e Compiladores
+ | Professor.: Luiz Eduardo da Silva
+ | Aluno.....: Diego Vianna Leite Montemor (2025.1.08.023) && Pedro Ferreira Prado (2025.1.08.028)
+ | Data......: 03/12/2026
+ +−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−*/
 #include <string.h>
 
 extern int nlinha;
@@ -18,7 +27,7 @@ struct
 int topo = -1;
 
 void empilha (int valor, char tipo){
-    if (topo > TAMPILHA) yyerror("Pilha cheia");
+    if (topo + 1 >= TAMPILHA) yyerror("Pilha cheia");
     Pilha[++topo].valor = valor;
     Pilha[topo].tipo = tipo;
 }

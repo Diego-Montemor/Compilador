@@ -1,6 +1,7 @@
 programa teste
 
 fn inteiro quadrado(inteiro a)
+inicio
     retorne a * a
 fimfn
 
