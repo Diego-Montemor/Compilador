@@ -14,6 +14,11 @@ int rotulo = 0;
 int tipo;
 #define DEBUG(x)
 
+AssinaturaFuncao assinatura_atual;
+int funcao_ativa = -1;
+int quantidade_locais = 0;
+int rotulo_principal;
+
 %}
 
 %token T_PROG
@@ -72,6 +77,12 @@ programa
             if (contavar > 0) {   
                 fprintf(yyout,"\tAMEM\t%d\n",contavar); 
             }
+            rotulo_principal = ++rotulo;
+            fprintf(yyout,"\tDSVS\tL%d\n",rotulo_principal);
+        }
+      funcoes
+        {
+            fprintf(yyout,"L%d\tNADA\n",rotulo_principal);
         }
       T_INICIO lista_comandos T_FIM
         { 
@@ -109,34 +120,140 @@ lista_variaveis
          strcpy(elementab.nome, atomo);
          elementab.tipo = tipo;
          elementab.end = contavar;
+         elementab.local = 0;
          inseresimbolos(elementab);
          contavar++;}
     | T_IDENTIF
         {strcpy(elementab.nome, atomo);
          elementab.tipo = tipo;
          elementab.end = contavar;
+         elementab.local = 0;
          inseresimbolos(elementab);
          contavar++;}
     ;
 
-lista_comandos
+funcoes
     : /* vazio */
+    | funcoes declaracao_funcao
+    ;
+
+declaracao_funcao
+    : T_FN tipo T_NOME_FN
+        {
+            assinatura_atual = (AssinaturaFuncao){0};
+            strcpy(assinatura_atual.nome, atomo);
+            assinatura_atual.tipo_retorno = tipo;
+            assinatura_atual.rotulo = ++rotulo;
+            quantidade_locais = 0;
+            abre_escopo_funcao();
+        }
+      parametros T_FECHA
+        {
+            int n = assinatura_atual.quantidade_parametros;
+            for (int i = 0; i < n; i++)
+                tabsimb[inicio_escopo + i].end = i - n - 2;
+
+            /* A assinatura fica disponível antes de compilar o corpo. */
+            funcao_ativa = registra_funcao(&assinatura_atual);
+            fprintf(yyout,"L%d\tENSP\n",assinatura_atual.rotulo);
+        }
+      locais
+        {
+            if (quantidade_locais > 0)
+                fprintf(yyout,"\tAMEM\t%d\n",quantidade_locais);
+        }
+      lista_comandos[corpo] T_FIMFN
+        {
+            if (!$corpo)
+                yyerror("Função pode terminar sem retorne");
+            fecha_escopo_funcao();
+            funcao_ativa = -1;
+            quantidade_locais = 0;
+        }
+    ;
+
+parametros
+    : /* vazio */
+    | lista_parametros
+    ;
+
+lista_parametros
+    : parametro
+    | lista_parametros parametro
+    ;
+
+parametro
+    : tipo T_IDENTIF
+        {
+            int n = assinatura_atual.quantidade_parametros;
+            if (n >= MAX_PARAMETROS)
+                yyerror("Quantidade de parâmetros excedida");
+
+            assinatura_atual.tipos_parametros[n] = tipo;
+            strcpy(elementab.nome, atomo);
+            elementab.tipo = tipo;
+            elementab.end = 0; /* Ajustado ao fechar a lista de parâmetros. */
+            elementab.local = 1;
+            inseresimbolos(elementab);
+            assinatura_atual.quantidade_parametros++;
+        }
+    ;
+
+locais
+    : /* vazio */
+    | locais tipo T_IDENTIF
+        {
+            strcpy(elementab.nome, atomo);
+            elementab.tipo = tipo;
+            elementab.end = quantidade_locais;
+            elementab.local = 1;
+            inseresimbolos(elementab);
+            quantidade_locais++;
+        }
+    ;
+
+/* O valor semântico indica se a sequência garante um retorno. */
+lista_comandos
+    : /* vazio */ { $$ = 0; }
     | comando lista_comandos
+        { $$ = $1 || $2; }
     ;
 
 comando
-    : leitura
-    | escrita
-    | repeticao
-    | selecao
-    | atribuicao
+    : leitura    { $$ = 0; }
+    | escrita    { $$ = 0; }
+    | repeticao  { $$ = 0; }
+    | selecao    { $$ = $1; }
+    | atribuicao { $$ = 0; }
+    | retorno    { $$ = 1; }
+    ;
+
+retorno
+    : T_RETORNE
+        {
+            if (funcao_ativa == -1)
+                yyerror("Retorne fora de função");
+        }
+      expressao
+        {
+            int tipo_expressao = desempilha('t');
+            AssinaturaFuncao *fn = &assinaturas[funcao_ativa];
+            if (tipo_expressao != fn->tipo_retorno)
+                yyerror("Tipo de retorno incompatível");
+
+            fprintf(yyout,"\tARZL\t%d\n",-(fn->quantidade_parametros + 3));
+            if (quantidade_locais > 0)
+                fprintf(yyout,"\tDMEM\t%d\n",quantidade_locais);
+            fprintf(yyout,"\tRTSP\t%d\n",fn->quantidade_parametros);
+        }
     ;
 
 leitura
     : T_LEIA T_IDENTIF
         { 
             int pos = buscasimbolo(atomo);
-            fprintf(yyout,"\tLEIA\n\tARZG\t%d\n", tabsimb[pos].end); 
+            fprintf(yyout,"\tLEIA\n\t%s\t%d\n",
+                    tabsimb[pos].local ? "ARZL" : "ARZG", tabsimb[pos].end);
         }
     ;
 
@@ -183,17 +300,18 @@ selecao
             fprintf(yyout,"\tDSVF\tL%d\n", ++rotulo); 
             empilha(rotulo, 'r');
         }
-      lista_comandos T_SENAO 
+      lista_comandos[entao] T_SENAO
         { 
             int x = desempilha('r');
             fprintf(yyout,"\tDSVS\tL%d\n", ++rotulo);
             fprintf(yyout,"L%d\tNADA\n",x);
             empilha(rotulo, 'r'); 
         }
-      lista_comandos T_FIMSE
+      lista_comandos[senao] T_FIMSE
         { 
             int y = desempilha('r');
             fprintf(yyout,"L%d\tNADA\n",y);
+            $$ = $entao && $senao;
         }
     ;
 
@@ -209,7 +327,8 @@ atribuicao
             int pos = desempilha('p');
             if (t != tabsimb[pos].tipo)
                 yyerror("Imcompatibilidade de tipos na atribuição");
-            fprintf(yyout,"\tARZG\t%d\n", tabsimb[pos].end); 
+            fprintf(yyout,"\t%s\t%d\n",
+                    tabsimb[pos].local ? "ARZL" : "ARZG", tabsimb[pos].end);
         }
     ;
 
@@ -239,7 +358,8 @@ termo
     : T_IDENTIF
         { 
           int pos = buscasimbolo(atomo);
-          fprintf(yyout,"\tCRVG\t%d\n", tabsimb[pos].end); 
+          fprintf(yyout,"\t%s\t%d\n",
+                  tabsimb[pos].local ? "CRVL" : "CRVG", tabsimb[pos].end);
           empilha(tabsimb[pos].tipo,'t');
         }
     | T_NUMERO
