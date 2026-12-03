@@ -1,3 +1,13 @@
+/*+−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−
+ | UNIFAL − Universidade Federal de Alfenas.
+ | BACHARELADO EM CIENCIA DA COMPUTACAO.
+ | Trabalho..: Funcao com retorno
+ | Disciplina: Teoria de Linguagens e Compiladores
+ | Professor.: Luiz Eduardo da Silva
+ | Aluno.....: Diego Vianna Leite Montemor (2025.1.08.023) && Pedro Ferreira Prado (2025.1.08.028)
+ | Data......: 03/12/2026
+ +−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−*/
+
 %{
 #include <stdio.h>
 #include <stdlib.h>
@@ -115,21 +125,23 @@ tipo
     ;
 
 lista_variaveis
-    : lista_variaveis T_IDENTIF
+    : lista_variaveis variavel
+    | variavel
+    ;
+
+variavel
+    : T_IDENTIF
         {
-         strcpy(elementab.nome, atomo);
-         elementab.tipo = tipo;
-         elementab.end = contavar;
-         elementab.local = 0;
-         inseresimbolos(elementab);
-         contavar++;}
-    | T_IDENTIF
-        {strcpy(elementab.nome, atomo);
-         elementab.tipo = tipo;
-         elementab.end = contavar;
-         elementab.local = 0;
-         inseresimbolos(elementab);
-         contavar++;}
+            strcpy(elementab.nome, atomo);
+            elementab.tipo = tipo;
+            elementab.local = funcao_ativa != -1;
+            elementab.end = elementab.local ? quantidade_locais : contavar;
+            inseresimbolos(elementab);
+            if (elementab.local)
+                quantidade_locais++;
+            else
+                contavar++;
+        }
     ;
 
 funcoes
@@ -157,12 +169,12 @@ declaracao_funcao
             funcao_ativa = registra_funcao(&assinatura_atual);
             fprintf(yyout,"L%d\tENSP\n",assinatura_atual.rotulo);
         }
-      locais
+      variaveis
         {
             if (quantidade_locais > 0)
                 fprintf(yyout,"\tAMEM\t%d\n",quantidade_locais);
         }
-      lista_comandos[corpo] T_FIMFN
+      T_INICIO lista_comandos[corpo] T_FIMFN
         {
             if (!$corpo)
                 yyerror("Função pode terminar sem retorne");
@@ -196,19 +208,6 @@ parametro
             elementab.local = 1;
             inseresimbolos(elementab);
             assinatura_atual.quantidade_parametros++;
-        }
-    ;
-
-locais
-    : /* vazio */
-    | locais tipo T_IDENTIF
-        {
-            strcpy(elementab.nome, atomo);
-            elementab.tipo = tipo;
-            elementab.end = quantidade_locais;
-            elementab.local = 1;
-            inseresimbolos(elementab);
-            quantidade_locais++;
         }
     ;
 
@@ -386,7 +385,60 @@ termo
             fprintf(yyout,"\tNEGA\n");
         }
     | T_ABRE expressao T_FECHA
-    ; 
+    | chamada
+    ;
+
+chamada
+    : T_NOME_FN
+        {
+            int pos = busca_funcao(atomo);
+            if (pos == -1)
+                yyerror("Função não declarada");
+
+            /* Cada chamada guarda seu contexto, inclusive nas aninhadas. */
+            empilha(pos, 'f');
+            empilha(0, 'a');
+            fprintf(yyout,"\tAMEM\t1\n");
+        }
+      argumentos T_FECHA
+        {
+            int quantidade = desempilha('a');
+            int pos = desempilha('f');
+            AssinaturaFuncao *fn = &assinaturas[pos];
+            if (quantidade != fn->quantidade_parametros)
+                yyerror("Quantidade de argumentos incompatível");
+
+            fprintf(yyout,"\tSVCP\n\tDSVS\tL%d\n",fn->rotulo);
+            empilha(fn->tipo_retorno, 't');
+        }
+    ;
+
+argumentos
+    : /* vazio */
+    | lista_argumentos
+    ;
+
+lista_argumentos
+    : argumento
+    | lista_argumentos argumento
+    ;
+
+argumento
+    : expressao
+        {
+            int tipo_argumento = desempilha('t');
+            int quantidade = desempilha('a');
+            int pos = desempilha('f');
+            AssinaturaFuncao *fn = &assinaturas[pos];
+            if (quantidade >= fn->quantidade_parametros)
+                yyerror("Quantidade de argumentos incompatível");
+            if (tipo_argumento != fn->tipos_parametros[quantidade])
+                yyerror("Tipo de argumento incompatível");
+
+            empilha(pos, 'f');
+            empilha(quantidade + 1, 'a');
+        }
+    ;
 
 %%
 
@@ -485,8 +537,21 @@ int main(int argc, char *argv[]) {
     strcat(nameOut, ".mvs");
     strcat(nameIn, ".simples");
     yyin = fopen(nameIn, "rt");
+    if (yyin == NULL) {
+        perror(nameIn);
+        return 20;
+    }
     yyout = fopen(nameOut, "wt");
-    yyparse();
+    if (yyout == NULL) {
+        perror(nameOut);
+        fclose(yyin);
+        return 20;
+    }
+    int resultado = yyparse();
     fclose(yyin);
     fclose(yyout);
+    return resultado;
 }
+
+/* O makefile do enunciado compila somente sintatico.c. */
+#include "lexico.c"

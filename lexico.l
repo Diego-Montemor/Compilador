@@ -1,3 +1,13 @@
+/*+−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−
+ | UNIFAL − Universidade Federal de Alfenas.
+ | BACHARELADO EM CIENCIA DA COMPUTACAO.
+ | Trabalho..: Funcao com retorno
+ | Disciplina: Teoria de Linguagens e Compiladores
+ | Professor.: Luiz Eduardo da Silva
+ | Aluno.....: Diego Vianna Leite Montemor (2025.1.08.023) && Pedro Ferreira Prado (2025.1.08.028)
+ | Data......: 03/12/2026
+ +−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−−*/
+
 %{
 #include "sintatico.h"
 void yyerror(const char *);
@@ -42,9 +52,9 @@ div               { return T_DIV; }
 ">"               { return T_MAIOR; }
 "<"               { return T_MENOR; }
 "="               { return T_IGUAL; }
-E                 { return T_E; }
-OU                { return T_OU; }
-NAO               { return T_NAO; }
+e                 { return T_E; }
+ou                { return T_OU; }
+nao               { return T_NAO; }
 "<-"              { return T_ATRIB; }
 "("               { return T_ABRE; }
 ")"               { return T_FECHA; }
